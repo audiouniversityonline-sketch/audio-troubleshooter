@@ -1,0 +1,132 @@
+// The setup steps for recording with an audio interface. Uses the same format as flow.js.
+// Here a part is "out" once it's connected and working.
+{
+  const IN = { mic: "Mic", guitar: "Guitar or bass", keys: "Keyboard" }, EAR = { phones: "Headphones", monitors: "Studio monitors" };
+  globalThis.setupPath = c => [["src", IN[c.inst] || "Mic or instrument"], ["gain", "Input and gain"], ["usb", "Interface and USB"], ["comp", "Computer"], ["track", "Track in your DAW"], ["daw", "DAW output"], ["vol", "Interface volume"], ["ears", EAR[c.ears] || "Headphones or monitors"]];
+  const on = (c, k, o) => o[c[k]] || o.any, YN = (yes, say, no, out) => [["Yes", yes, out ? { out } : {}, say], ["No", no]];
+  const fix = next => [["That fixed it", next], ["It’s still not working", "s_stuck"]];
+  const SOUND = c => on(c, "os", { mac: "Open System Settings, then Sound.", any: "Open Settings, then System, then Sound." });
+  const PLAY = c => on(c, "inst", { mic: "Talk into the mic at a normal level", any: "Play at a normal level" });
+
+  Object.assign(STEPS, {
+    s_src: { at: "src", q: "What do you want to record?", lead: "If your guitar doesn’t have a jack, choose a mic.",
+      a: [["A mic", "s_mic", { set: { setup: true, inst: "mic" } }], ["A guitar or bass", "s_os", { set: { setup: true, inst: "guitar" } }], ["A keyboard", "s_os", { set: { setup: true, inst: "keys" } }], ["A keyboard with only USB or MIDI", "s_midi", { set: { setup: true } }]] },
+    s_midi: { at: "src", q: "Can you record it now?", lead: "This keyboard doesn’t send sound. It controls the instruments in your DAW.",
+      list: ["Turn the keyboard on and plug its USB cable into your computer. If it only has round MIDI jacks, connect its MIDI Out to the MIDI In on your interface, if there is one.", "Open the MIDI settings in your DAW and make sure the keyboard is turned on there.", "Make a software instrument track and load an instrument on it, like a piano. Choose the keyboard as its MIDI input.", "Arm the track. If you can’t hear it, turn on input monitoring for that track.", "Turn the volume down on the interface, and choose the interface as the output in your DAW. If the interface isn’t in the list, go back to the list and choose “My computer can’t see my interface”. Play in the middle of the keyboard and turn the volume up slowly.", "If the track’s meter moves but you can’t hear it, go back to the list and choose “I can’t hear my DAW”."],
+      a: [["Yes", c => c.setup ? "s_done" : "m_done"], ["No", c => c.setup ? "s_stuck" : "x_hstuck"]] },
+    s_mic: { at: "src", q: "What type of mic is it?",
+      help: ["How do I find out?", "Look up the model number. A dynamic mic, like the Shure SM58, doesn’t need phantom power. Most condenser mics do. If it’s a ribbon mic, choose “I’m not sure” and check the manual, because phantom power can damage some of them. If the mic only has a USB connection, choose USB."],
+      a: [["Dynamic", "s_os", { set: { mic: "dyn" } }], ["Condenser", "s_os", { set: { mic: "con" } }], ["USB", "s_usbmic"], ["I’m not sure", "s_os", { set: { mic: "?" } }]] },
+    s_usbmic: { end: 1, q: "A USB mic doesn’t need an interface", at: "src",
+      list: ["Plug the mic straight into your computer.", "In your DAW’s audio settings, choose the mic as the input device.", "If the mic has a headphone jack, plug your headphones into it and choose the mic as the output device too."], link: ["My USB mic won’t record", "mic"], a: [] },
+    s_os: { at: "comp", q: "What computer are you using?",
+      a: [["A Mac", "s_ears", { set: { os: "mac" } }], ["A Windows PC", "s_ears", { set: { os: "win" } }], ["Something else", "s_other"]] },
+    s_other: { end: 1, q: "Check that your interface supports it", at: "comp",
+      list: ["Look on the manufacturer’s website for phone, tablet, Chromebook or Linux support.", "Find out if it needs a powered hub, its own power supply or an adapter."], foot: "This setup only covers Mac and Windows for now.", a: [] },
+    s_ears: { at: "ears", q: "What will you listen on?", lead: "Use wired headphones. Bluetooth ones can’t connect to most interfaces.",
+      a: [["Headphones", "s_usb", { set: { ears: "phones" } }], ["Studio monitors", "s_usb", { set: { ears: "monitors" } }]] },
+
+    s_usb: { at: "usb", q: "Can your computer see the interface?", lead: "Connect the interface first. The mic or instrument comes later.",
+      list: c => [...on(c, "ears", { monitors: ["Make sure the monitors are off."], any: [] }), on(c, "os", { mac: "If it needs a driver, install the current one from the manufacturer’s website. Many don’t need one on a Mac.", any: "Install the current driver from the manufacturer’s website, if there is one." }),
+        "Turn down all of the volume and gain knobs on the interface.", "If it has its own power supply, connect it and turn the interface on.", "Plug the USB cable straight into your computer, not into a hub. If the plug doesn’t fit, use a USB cable or a small adapter that carries data.",
+        SOUND(c) + " Look for the interface in the list. It may not show the brand name. Some are listed as USB Audio CODEC or USB Audio Device. If you aren’t sure, unplug it and see which name goes away, then plug it back in."],
+      a: YN("s_out", "The interface is connected to your computer.", "f_usb", ["usb", "comp"]) },
+    f_usb: { at: "usb", q: "Can your computer see it now?",
+      list: c => [...on(c, "os", { mac: ["If your Mac asks to connect an accessory, choose Allow. If you missed it, go to System Settings, Privacy & Security, Accessories and look for “Allow accessories to connect”. Only Mac laptops with Apple silicon have this setting. Then unplug the interface and plug it back in.", "If you installed a driver, go to System Settings, General, Login Items & Extensions. Under Extensions, look for Drivers, Driver Extensions or the By App tab. If there’s an Info button, click it. Then turn the driver on. If it isn’t there, go to Privacy & Security and scroll down to Security. If you see an Allow or Details button for it, click it. Then restart your Mac."], any: [] }), "Try a different USB cable. Some cables only carry power.", "Try another USB port on the computer.", "Check the manufacturer’s website to make sure it supports your version of " + "the operating system.", "Restart your computer."],
+      a: YN("s_out", "The interface is connected to your computer.", "r_usb", ["usb", "comp"]) },
+    r_usb: { end: 1, at: "usb", q: "Try the interface on another computer",
+      list: ["Look for a name like USB Audio CODEC in your Sound settings before you decide it’s missing.", "Use a different USB cable, and install the driver on that computer if the interface needs one.", "If it works there, the problem is probably the driver or a setting on your computer. The manufacturer’s support page can help.", "If it doesn’t work there either, the interface or its power supply probably needs to be repaired or replaced."], a: fix("s_out") },
+
+    s_out: { at: "ears", q: "Can you hear music through the interface?",
+      list: c => [...on(c, "ears", { phones: ["Plug your headphones into the headphone jack on the interface, not the one on your computer. If the plug is too small for the jack, use a 1/4-inch headphone adapter. If there’s only one volume knob, use that one."],
+          any: ["Turn the monitors off. Connect the main outputs on the interface to the inputs on the monitors. Use TRS or XLR cables if both have balanced connections.", "Turn the monitors on, with their level knobs in the position that the manual recommends."] }),
+        SOUND(c) + " Choose the interface as the output.", "Play some music, then turn up the " + on(c, "ears", { phones: "headphone", any: "monitor" }) + " knob on the interface slowly."],
+      a: YN("s_daw", "Everything from your computer to your ears is working.", "f_out", ["vol", "ears"]) },
+    f_out: { at: "vol", q: c => "Can you hear the music in the " + on(c, "ears", { phones: "headphones", any: "monitors" }) + " now?",
+      list: c => ["Turn the volume down on the interface.", "Make sure your computer’s output is still set to the interface. Turn up the volume on the computer, and make sure the music isn’t muted. If the computer’s volume control is grayed out, skip it.", "If the interface has a mix or blend knob, turn it toward the computer’s playback.",
+        ...on(c, "ears", { phones: ["Push the headphone plug and any adapter all the way in. Then try another pair."], any: ["Check the power and the input switch on the back of the monitors.", "Turn the headphone knob on the interface down, plug in headphones and turn it up slowly. If you can hear the music there, check the monitors and their cables."] }), "Turn the volume up slowly."],
+      a: YN("s_daw", "Everything from your computer to your ears is working.", "r_out", ["vol", "ears"]) },
+    r_out: { end: 1, at: "vol", q: "Find where the music stops",
+      list: c => ["Turn the volume down on the interface.",
+        "Choose your computer’s own speakers as the output. Turn the computer’s volume down, then turn it up slowly. If you can’t hear the music there, the problem is the app or the computer.",
+        "Choose the interface as the output again, and turn the computer’s volume up. It can be different for each output. If the interface has output meters or an app, look for signal while the music plays.",
+        "If there’s signal, turn the interface volume up slowly. If there’s no sound, check the manual for a mute button or an output setting.",
+        ...on(c, "ears", { monitors: ["If you can hear the music in headphones but not in the monitors, the interface is working. Turn the monitors off and the volume down, then try other cables. If that doesn’t help, the monitors probably need to be repaired."], any: [] })], a: fix("s_daw") },
+
+    s_daw: { at: "daw", q: "Can you hear your DAW?",
+      help: ["What’s a DAW?", "It’s the app you record with, like GarageBand, Logic, Ableton Live, Pro Tools or Reaper. Many interfaces come with one. Look on the manufacturer’s website or in the box for a download code. Install it, then come back to this step."],
+      list: c => ["Turn the volume down on the interface.", "Open the audio settings in your DAW. Choose the interface as the input and the output.",
+        ...on(c, "os", { win: ["Use the ASIO driver from the company that makes your interface, if it has one. If it doesn’t, choose Windows Audio, WASAPI or MME as the driver type, then look for the interface again."], any: [] }), "Put a song on a track and press play. Turn the volume up slowly."],
+      a: YN("s_in", "Your DAW is playing through the interface.", "f_daw", ["daw"]) },
+    f_daw: { at: "daw", q: "Can you hear your DAW now?",
+      list: c => ["Turn the volume down on the interface before you change anything.", "Look at the master meter while the song plays. If it doesn’t move, look for a muted track, or another track in solo.", "If it moves, make sure the master is going to outputs 1 and 2, or wherever you’re listening.", "Close other apps that could be using the interface, like a browser or a video call. Then quit your DAW and open it again.", ...on(c, "os", { win: ["If it still doesn’t work, open Sound settings, then More sound settings. Open the interface’s Properties and the Advanced tab. Turn off “Allow applications to take exclusive control of this device”."], any: [] }), "Turn the volume up slowly."],
+      a: YN("s_in", "Your DAW is playing through the interface.", "r_daw", ["daw"]) },
+    r_daw: { end: 1, at: "daw", q: "Start with a new project",
+      list: ["Turn the volume down on the interface. Make a new, empty project. Check the audio settings again and put a song on one track. Turn the volume up slowly.", "If you can hear it, the problem is a setting in the old project.", "If you can’t, look up your DAW and your interface together on the manufacturer’s support page."], a: fix("s_in") },
+
+    s_in: { at: "gain", q: "Does the input meter on the interface move?",
+      list: c => ["Turn the gain down on the input you’ll use, and turn down your " + on(c, "ears", { phones: "headphones.", any: "monitors." }),
+        ...on(c, "inst", {
+          mic: ["If phantom power is on, turn it off. Then connect the mic to an XLR input on the interface with a cable that has XLR plugs on both ends. If there’s a switch for mic, line or instrument, choose mic.", on(c, "mic", { dyn: "Leave phantom power off. A dynamic mic doesn’t need it.", con: "Turn on phantom power. It’s often a button marked 48V. On some interfaces, it’s in a menu or in the interface’s app.", any: "Look up the mic to find out if it needs phantom power. If it does, turn on the button marked 48V." })],
+          guitar: ["Connect the guitar or bass to an instrument input with an instrument cable. Turn on the Hi-Z or Inst setting if there is one.", "Turn up the volume on the guitar or bass."],
+          any: ["Connect the keyboard to a line input with a 1/4-inch cable. If it has two outputs, use the one marked L/Mono for now. If it only has a headphone jack, use a stereo splitter cable and connect only the left plug. Choose line if there’s a switch, and turn off the Inst button if there is one.", "Turn up the volume on the keyboard."] }),
+        "Remember the number of the input. You’ll need it in your DAW.", PLAY(c) + ", and turn up the gain slowly."],
+      help: ["I can’t find the meter", "It could be a row of lights, a ring around the gain knob or one small light. On some interfaces, the light only comes on near clipping. Turn up the gain until it flashes, then turn it back down. If you can’t find one, look in the interface’s app."],
+      a: [...YN("s_track", "The signal is getting into the interface.", "f_in", ["src"]), ["It doesn’t have a meter", "s_track", { set: { nm: true } }]] },
+    f_in: { at: "src", q: c => c.nm ? "Does the track’s meter move now?" : "Does the input meter move now?",
+      list: c => ["Turn the gain down.", "Push both ends of the cable all the way in, and make sure you’re turning the gain knob for that input.",
+        ...on(c, "inst", { mic: ["Make sure the mic’s switch is on, if it has one.", "Unplug anything in the 1/4-inch jack for the same input. On some interfaces, it turns off the mic input.", on(c, "mic", { dyn: "Try another XLR cable.", con: "Make sure the phantom power light is on. Some interfaces turn it off when they restart. If it’s on, turn it off, wait several seconds and try another XLR cable. Then turn it back on.", any: "Find out if the mic needs phantom power. If it’s on, turn it off and wait several seconds before you try another XLR cable. If the mic needs it, turn it back on after you connect the cable." })],
+          guitar: ["Try another instrument cable.", "If it has a battery, change it."], any: ["Try another cable.", "Turn the keyboard’s volume down and plug headphones into it. Turn it up slowly to make sure it’s making sound. If you unplugged the cable to the interface, plug it back in."] }), PLAY(c) + ", and turn up the gain slowly."],
+      a: YN(c => c.nm ? "s_level" : "s_track", "The signal is getting into the interface.", "r_in", ["src"]) },
+    r_in: { end: 1, at: "src", q: "Try the other input",
+      list: c => ["Turn the gain down on both inputs, and keep your " + on(c, "ears", { phones: "headphones", any: "monitors" }) + " turned down.", ...on(c, "inst", { mic: ["If phantom power is on, turn it off and wait several seconds."], any: [] }), "Move the cable to another input of the same type, if there is one.", ...(c.nm ? ["Set the track in your DAW to the number of that input."] : []), on(c, "inst", { mic: "If the mic needs phantom power, turn it on for that input.", guitar: "Turn on the Hi-Z or Inst setting for that input.", any: "Choose line for that input if there’s a switch." }), "Turn up the gain slowly. If it works there, the problem is the first input or its settings.", on(c, "inst", { mic: "If it doesn’t, turn the gain down and turn phantom power off. Wait several seconds, then try another mic. A dynamic mic is a good one to test with, because it doesn’t need phantom power. Talk into it and turn the gain up slowly.", any: "If it doesn’t, try another instrument." }), "If you haven’t tried another cable, the cable could still be the problem. Try one before you have anything repaired."], a: [["That fixed it", c => c.nm ? "s_level" : "s_track"], ["It’s still not working", c => c.nm ? "r_track" : "s_stuck"]] },
+
+    s_track: { at: "track", q: "Does the meter on the track move?",
+      list: c => ["Make a new audio track in your DAW. Use a mono track for one " + on(c, "inst", { mic: "mic.", any: "cable." }), "Set the track’s input to the number of the input you plugged into.", "Arm the track so it’s ready to record.", PLAY(c) + ".", ...on(c, "inst", { mic: ["Turn the gain down on the interface, then turn it back up. If the track’s meter didn’t change, your DAW is using a different mic. Choose the interface as the input device."], any: [] })],
+      a: YN("s_level", "The signal is getting to your DAW.", "f_track", ["src", "track"]) },
+    f_track: { at: "track", q: "Does the track’s meter move now?",
+      list: c => ["Make sure the DAW’s input device is still the interface.", "Make sure the track is set to the same input that your cable is plugged into.",
+        on(c, "os", { mac: "Go to System Settings, Privacy & Security, Microphone. Turn on your DAW, then quit and reopen it. If your DAW isn’t in the list, open it, arm the track and choose OK or Allow when your Mac asks.", any: "Go to Settings, Privacy & security, Microphone. Turn on “Microphone access”, “Let apps access your microphone” and “Let desktop apps access your microphone”. Then quit your DAW and open it again." }), "Close other apps that could be using the interface, like a video call or a browser."],
+      a: YN("s_level", "The signal is getting to your DAW.", c => c.nm ? "f_in" : "r_track", ["src", "track"]) },
+    r_track: { end: 1, at: "track", q: "Try recording in another app",
+      list: c => [on(c, "os", { mac: "Open QuickTime Player and start a new audio recording. Choose the interface as the mic.", any: "Open Sound Recorder. Choose the interface with the mic button in the bottom corner, then start recording." }), "If you see signal there, the problem is a setting in your DAW.", "If you don’t, check the cable, the gain and the input setting on your computer." + on(c, "mic", { dyn: "", any: c.inst === "mic" ? " If the mic needs phantom power, make sure it’s on." : "" })], a: fix("s_level") },
+
+    s_level: { at: "gain", q: "Is the level right?",
+      list: c => [on(c, "inst", { mic: "Talk or sing", any: "Play" }) + " as loud as you will when you record.", "Look at the track’s meter in your DAW. I recommend an average between -18 and -12 dBFS with peaks below -3 dBFS."],
+      a: [["Yes", "s_delay", { out: ["src", "gain", "track"] }, "The gain is set."], ["No, it’s too high", "f_high"], ["No, it’s too low", "f_low"]] },
+    f_high: { at: "gain", q: "Is the level right now?",
+      list: c => ["Turn the gain down on the interface. Leave the track’s fader where it is, because it doesn’t change the level going in.", "If it’s still too high, use the pad if there is one.", on(c, "inst", { mic: "You can also move the mic farther away.", any: "You can also turn down the volume on the instrument." })],
+      a: [["Yes", "s_delay", { out: ["gain"] }, "The gain is set."], ["No, it’s too low", "f_low"], ["No, it’s still too high", "r_level"]] },
+    f_low: { at: "gain", q: "Is the level right now?",
+      list: c => on(c, "inst", {
+        mic: ["Move closer to the mic, then turn up the gain on the interface.", "Make sure you’re talking into the front of the mic. Some mics pick up from the side.", "Turn off the pad if it’s on.", ...(c.mic !== "con" ? ["Some dynamic mics need a lot of gain. Shure recommends a preamp with at least 60 dB for the SM7B. If yours has less, an in-line preamp can help. Many of them need phantom power to work, so check the manual. Turn the gain down before you connect it."] : [])],
+        guitar: ["Turn up the volume on the guitar or bass, then turn up the gain on the interface.", "Make sure the Hi-Z or Inst setting is on.", "Turn off the pad if it’s on."],
+        any: ["Turn up the volume on the keyboard, then turn up the gain on the interface.", "Turn off the pad if it’s on."] }),
+      a: [["Yes", "s_delay", { out: ["gain"] }, "The gain is set."], ["No, it’s too high", "f_high"], ["No, it’s still too low", "r_level"]] },
+    r_level: { end: 1, at: "gain", q: "Check the input settings",
+      list: c => ["Make sure the input is set to " + on(c, "inst", { mic: "mic.", guitar: "instrument. It could be called Hi-Z or Inst.", any: "line." }), "Look for a level or trim setting in the interface’s app.", "Turn the gain down on both inputs.", ...on(c, "inst", { mic: ["If phantom power is on, turn it off and wait several seconds before you move the cable."], any: [] }), "Move the cable to another input of the same type, if there is one. Set the track in your DAW to the number of that input.", ...(c.inst === "mic" && c.mic !== "dyn" ? ["If the mic needs phantom power, turn it on for that input."] : []), "Turn up the gain slowly. If the level is right there, use that input and have the first one checked."], a: [["That fixed it", "s_delay", { out: ["gain"] }], ["It’s still not working", "s_stuck"]] },
+
+    s_delay: { at: "vol", q: "Can you hear yourself without a distracting delay?",
+      list: c => [...(c.inst === "mic" && c.ears === "monitors" ? ["Turn the monitors off and use headphones while you record with a mic. That keeps the mic from picking up the monitors. Turn the headphone knob on the interface down before you plug them in.", "If you don’t have headphones, leave the monitors off. Turn off direct monitoring and input monitoring on the track, skip the other steps and choose Yes. You can record without hearing yourself."] : []),
+        "Turn on direct monitoring if the interface has it. It lets you hear yourself without going through the computer. Then turn off input monitoring on the track, so you don’t hear yourself twice.",
+        "If you only hear yourself in one ear, set direct monitoring to mono if the interface has that choice.",
+        "If it doesn’t have direct monitoring, turn on input monitoring on the track.",
+        PLAY(c) + ", and turn up your " + (c.inst === "mic" || c.ears === "phones" ? "headphones" : "monitors") + " slowly."],
+      a: YN("s_done", "", "f_delay") },
+    f_delay: { at: "vol", q: "Is that better?",
+      list: c => ["If you can’t hear yourself, make sure either direct monitoring or the track’s input monitoring is on. If there’s a mix knob, turn it toward the input a little at a time. If you turn it all the way, you won’t hear the project. Then turn the volume up slowly.",
+        "If you hear yourself twice, turn off the track’s input monitoring.",
+        "If there’s one sound and it’s late, you’re hearing it through the computer. Use direct monitoring if you have it. If you don’t, lower the buffer size in your DAW’s audio settings." + on(c, "os", { win: " You may have to change it in the interface’s own control panel.", any: "" }),
+        "If you hear clicks after that, raise the buffer size to the next setting.",
+        ...on(c, "inst", { guitar: ["If you want to hear an amp plugin while you play, use input monitoring and turn direct monitoring off."], any: [] }), "Use wired headphones. Bluetooth ones add a lot of delay."],
+      a: [["Yes", "s_done"], ["No", "r_delay"]] },
+    r_delay: { end: 1, at: "vol", q: "Shorten the delay",
+      list: c => ["Turn off the plugins in the project while you record. Some of them add delay.", ...on(c, "inst", { mic: ["If your interface doesn’t have direct monitoring, turn off the track’s input monitoring. Take one side of the headphones off and listen to yourself in the room."], any: [] }), "Close other apps so your computer can use a smaller buffer."], a: fix("s_done") },
+
+    s_done: { end: 1, fixed: 1, q: "You’re ready to record",
+      list: c => [...(c.inst === "mic" && c.ears === "monitors" ? ["Record a few seconds.", "Turn the volume down on the interface. Turn off direct monitoring and the track’s input monitoring before you turn the monitors on. If you don’t, the mic can pick up the monitors and cause loud feedback.", "Turn the monitors on, play the recording and turn the volume up slowly."] : ["Record a few seconds. Turn off input monitoring on the track if it’s on, then play the recording back. In some DAWs, you can’t hear the recording while it’s on."]), ...on(c, "inst", { keys: ["To record in stereo, you need two line inputs. Turn the volume and the gain down, then connect the keyboard’s right output to the second line input and set its gain. Then record both inputs on a stereo track."], any: [] }), "Save the project.", "If something stops working later, go through these steps again. The first step that doesn’t work is the place to look."], a: [] },
+    s_stuck: { end: 1, q: "Get help with this step",
+      list: ["Write down the step where it stopped, and what you tried.", "Write down the model of your interface and the version of your operating system.", "Contact the company that makes the interface. That information will help them find the problem faster."], a: [] }
+  });
+  if (typeof module !== "undefined") module.exports = { setupPath: globalThis.setupPath };
+}

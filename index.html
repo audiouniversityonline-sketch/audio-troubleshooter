@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audio Troubleshooter</title>
+<meta name="description" content="Find and fix sound problems one question at a time, for home studios and live sound. A free tool from Audio University.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header>
+  <img src="logo.svg" alt="Audio University">
+  <button id="restart" type="button" hidden>Start over</button>
+</header>
+<main>
+  <section id="home">
+    <h1 id="hq" tabindex="-1"></h1>
+    <div id="resume" hidden><p>You were in the middle of something:</p><button id="again" type="button"></button></div>
+    <div id="kinds"></div>
+    <div id="live"></div>
+    <form id="find" role="search">
+      <label for="words" id="wl"></label>
+      <input id="words" type="search" autocomplete="off" autocapitalize="none" enterkeyhint="search" placeholder="No sound, buzz, echo">
+    </form>
+    <div id="found" aria-live="polite"></div>
+    <div id="browse">
+      <h2>Set up your gear</h2>
+      <div id="sets"></div>
+      <h2>Fix a problem</h2>
+      <div id="fixes"></div>
+      <details id="rest"><summary>More problems</summary><div></div></details>
+      <h2>Learn</h2>
+      <div id="learn"></div>
+      <details id="gloss"><summary>What the words mean</summary><div></div></details>
+    </div>
+    <button id="change" type="button">Change my setup</button>
+  </section>
+  <div id="flow" hidden>
+  <section id="top" aria-label="Signal path">
+    <p id="name"></p>
+    <ol id="path"></ol>
+    <p id="key"></p>
+  </section>
+  <section id="step">
+    <p id="said"></p>
+    <h2 id="q" tabindex="-1"></h2>
+    <p id="cause"></p>
+    <p id="lead"></p>
+    <ol id="list"></ol>
+    <figure id="pic"></figure>
+    <details id="help"><summary></summary><p></p></details>
+    <p id="foot"></p>
+    <div id="answers"></div>
+    <div id="terms"></div>
+    <div id="link"></div>
+    <button id="back" type="button" hidden>Back</button>
+    <div id="trail"></div>
+    <details id="share"><summary>Share what you tried</summary>
+      <p>Copy this and send it to someone who can help. You can change it first. It stays on this device until you copy it.</p>
+      <textarea id="text" rows="10" aria-label="What you tried"></textarea>
+      <button id="copy" type="button">Copy</button><p id="copied" role="status"></p>
+    </details>
+  </section>
+  </div>
+</main>
+<dialog id="word" aria-labelledby="wname">
+  <h2 id="wname"></h2>
+  <p id="wtext"></p>
+  <figure id="wpic"></figure>
+  <button id="wclose" type="button">Close</button>
+</dialog>
+<footer><p>If anyone feels a tingle or a shock, stop using the gear and have its power turned off.</p></footer>
+<script src="flow.js?v=1"></script>
+<script src="setup.js?v=1"></script>
+<script src="more.js?v=1"></script>
+<script src="phone.js?v=1"></script>
+<script src="home.js?v=1"></script>
+<script src="stage.js?v=1"></script>
+<script src="both.js?v=1"></script>
+<script src="now.js?v=1"></script>
+<script src="system.js?v=1"></script>
+<script src="stream.js?v=1"></script>
+<script src="words.js?v=1"></script>
+<script src="find.js?v=1"></script>
+<script src="page.js?v=1"></script>
+</body>
+</html>
